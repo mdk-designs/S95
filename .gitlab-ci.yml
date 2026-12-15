@@ -1,0 +1,38 @@
+stages:
+  - verify
+  - deploy
+
+verify:
+  image: node:22
+  stage: verify
+  script:
+    - npm ci
+    - npm run typecheck
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+deploy_preview:
+  image: node:22
+  stage: deploy
+  needs:
+    - verify
+  script:
+    - npm install --global vercel@latest
+    - vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+    - vercel build --token="$VERCEL_TOKEN"
+    - vercel deploy --prebuilt --token="$VERCEL_TOKEN" -m gitlabDeployment="1" -m gitlabCommitRef="$CI_COMMIT_BRANCH"
+  rules:
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main"'
+
+deploy_production:
+  image: node:22
+  stage: deploy
+  needs:
+    - verify
+  script:
+    - npm install --global vercel@latest
+    - vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+    - vercel build --prod --token="$VERCEL_TOKEN"
+    - vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" -m gitlabDeployment="1" -m gitlabCommitRef="$CI_COMMIT_BRANCH"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
