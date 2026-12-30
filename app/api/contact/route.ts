@@ -24,7 +24,6 @@ function limited(ip: string) {
 const clean = (v: unknown, max: number) => String(v ?? "").replace(/\r/g, "").trim().slice(0, max);
 // Names go into the email subject, so keep them on one line.
 const line = (v: unknown, max: number) => clean(v, max).replace(/\s+/g, " ");
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // Browsers always send Origin on a POST; reject forms hosted on other sites.
 function crossSite(req: Request) {
@@ -65,35 +64,40 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please complete the required fields." }, { status: 422 });
   }
 
-  const key = process.env.RESEND_API_KEY;
-  const to = process.env.CONTACT_TO_EMAIL;
-  const from = process.env.CONTACT_FROM_EMAIL ?? "S95 Website <onboarding@resend.dev>";
-
-  if (!key || !to) {
+  // The Google Apps Script that saves to the enquiries Google Sheet and emails it.
+  const webhook = process.env.ENQUIRY_WEBHOOK_URL;
+  if (!webhook) {
     if (process.env.NODE_ENV !== "production") {
-      console.log("[contact] (not emailed — set RESEND_API_KEY and CONTACT_TO_EMAIL)", { name, company, email, message });
+      console.log("[contact] (not delivered: set ENQUIRY_WEBHOOK_URL)", { name, company, email, message });
       return NextResponse.json({ ok: true });
     }
     return NextResponse.json({ error: `Our online form isn’t available just yet. Please call or WhatsApp us on ${site.phone}.` }, { status: 503 });
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await fetch(webhook, {
     method: "POST",
-    signal: AbortSignal.timeout(10_000),
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(30_000),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      from,
-      to: [to],
-      reply_to: email,
-      subject: `New enquiry from ${name}${company ? ` (${company})` : ""}`,
-      text: `Name: ${name}\nCompany: ${company || "-"}\nEmail: ${email}\n\n${message}`,
-      html: `<p><strong>Name:</strong> ${esc(name)}<br><strong>Company:</strong> ${esc(company || "-")}<br><strong>Email:</strong> ${esc(email)}</p><p>${esc(message).replace(/\n/g, "<br>")}</p>`,
+      secret: process.env.ENQUIRY_WEBHOOK_SECRET,
+      site: site.name,
+      formTitle: "Contact form",
+      replyTo: email,
+      rows: [
+        ["Full name", name],
+        ["Company", company],
+        ["Email", email],
+        ["Message", message],
+      ],
+      files: [],
     }),
   }).catch(() => null);
 
-  if (!res?.ok) {
-    console.error("[contact] Resend error", res?.status ?? "unreachable");
-    return NextResponse.json({ error: "We couldn’t send your message." }, { status: 502 });
+  // The script answers 200 even when it fails, so check its reply.
+  const result = (await res?.json().catch(() => null)) as { ok?: boolean; error?: string } | null | undefined;
+  if (!res?.ok || !result?.ok) {
+    console.error("[contact] not delivered:", result?.error ?? res?.status ?? "unreachable");
+    return NextResponse.json({ error: `We couldn’t send your message. Please try again, or call us on ${site.phone}.` }, { status: 502 });
   }
   return NextResponse.json({ ok: true });
 }

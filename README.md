@@ -55,7 +55,7 @@ Sample assets and their licences (keep the credit lines, or replace the assets):
 
 ## Contact form
 
-Validates in the browser and again on the server, has a honeypot and a basic rate limit, and sends via [Resend](https://resend.com). Set `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` (and verify the sending domain in Resend). Without keys it logs in development and returns 503 in production, so it never silently drops leads.
+Validates in the browser and again on the server, has a honeypot and a basic rate limit, and posts to the Google Apps Script that saves each enquiry to a Google Sheet and emails it. Set `ENQUIRY_WEBHOOK_URL` and `ENQUIRY_WEBHOOK_SECRET`. Without them it logs in development and returns 503 in production, so it never silently drops leads.
 
 ## Accessibility (WCAG 2.2 AA)
 
