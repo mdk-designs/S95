@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { nav, site } from "@/lib/site";
+import { PhoneLink } from "./PhoneLink";
 
 export function Footer() {
   return (
@@ -36,6 +37,8 @@ export function Footer() {
               Project enquiries and collaborations
               <br />
               <a href={`mailto:${site.email}`}>{site.email}</a>
+              <br />
+              <PhoneLink phone={site.phone} />
             </p>
             <p>
               <Link href="/contact-us">Send us a message</Link>

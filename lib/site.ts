@@ -7,6 +7,7 @@ export const site = {
   description:
     "S95 Creative Solutions delivers bespoke interior design, FF&E sourcing and custom craftsmanship for homes, hospitality and workplaces. Consultancy, procurement and fit-out under one roof.",
   email: "info@s95creativesolutions.com",
+  phone: "+971 50 650 9704",
   founder: "Samantha Nasser",
   // Segmento's public URL was not supplied; leave empty and the CTA falls back to the contact page.
   segmentoUrl: "",

@@ -18,8 +18,9 @@
   --s95-focus: #000000;
   --s95-error: #a4262c; /* 7.0:1 on white */
 
-  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-body: var(--font-jost), "Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Montserrat first, then the previous fonts as backup */
+  --font-display: var(--font-montserrat-display), var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-body: var(--font-montserrat-body), var(--font-jost), "Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
   --max: 82rem;

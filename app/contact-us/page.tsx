@@ -1,5 +1,6 @@
 import { ContactForm } from "@/components/ContactForm";
 import { PageIntro } from "@/components/PageIntro";
+import { PhoneLink } from "@/components/PhoneLink";
 import { Reveal } from "@/components/Reveal";
 import { pageMeta } from "@/lib/seo";
 import { site } from "@/lib/site";
@@ -30,6 +31,10 @@ export default function ContactPage() {
               <dt style={{ marginTop: 0 }}>Email</dt>
               <dd>
                 <a href={`mailto:${site.email}`}>{site.email}</a>
+              </dd>
+              <dt>Telephone</dt>
+              <dd>
+                <PhoneLink phone={site.phone} />
               </dd>
               <dt>Founder</dt>
               <dd>{site.founder}</dd>

@@ -49,7 +49,7 @@ Sample assets and their licences (keep the credit lines, or replace the assets):
 - **Photography**: all images in `public/images/` are Unsplash stock (free licence). Replace the files, or edit paths and `alt` text in `lib/site.ts`. Write alt text that describes the real photo.
 - **Journal posts**: three sample articles in `lib/site.ts` (`placeholder: true`). They are `noindex` and excluded from the sitemap until you set `placeholder: false`.
 - **Segmento link**: set `segmentoUrl` in `lib/site.ts`. Until then the button goes to the contact page.
-- **Contact details**: only `info@s95creativesolutions.com` (from the audit) is shown. Confirm it, and add phone / address / social links in `Footer.tsx` and the contact page if wanted.
+- **Contact details**: `info@s95creativesolutions.com` (from the audit) and the phone number are set in `lib/site.ts`. Confirm the email, and add address / social links in `Footer.tsx` and the contact page if wanted.
 - **Project details**: the scope lines under each project come from the audit document. Confirm they are accurate.
 - **Favicon**: currently the full logo. Supply a square mark when available.
 
