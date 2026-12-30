@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { visitSource } from "@/lib/visitSource";
 
-type Errors = Partial<Record<"name" | "email" | "message", string>>;
-type State = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind: "error"; message: string };
+type Errors = Partial<Record<"name" | "email" | "phone" | "message", string>>;
+type State = { kind: "idle" } | { kind: "sending" } | { kind: "sent"; reference: string } | { kind: "error"; message: string };
 
+const TEL_RE = /^[+()\d\s-]{7,20}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ContactForm() {
@@ -20,6 +22,8 @@ export function ContactForm() {
     const email = String(data.get("email") ?? "").trim();
     if (!email) e.email = "Enter your email address.";
     else if (!EMAIL_RE.test(email)) e.email = "Enter an email address in the format name@example.com.";
+    const phone = String(data.get("phone") ?? "").trim();
+    if (phone && !TEL_RE.test(phone)) e.phone = "Enter a valid phone number, or leave it empty.";
     if (!String(data.get("message") ?? "").trim()) e.message = "Tell us a little about your project.";
     return e;
   }
@@ -28,6 +32,7 @@ export function ContactForm() {
     ev.preventDefault();
     if (state.kind === "sending") return;
     const data = new FormData(ev.currentTarget);
+    data.set("visit_source", visitSource());
     const found = validate(data);
     setErrors(found);
     if (Object.keys(found).length) {
@@ -44,11 +49,9 @@ export function ContactForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(data)),
       });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? "Something went wrong.");
-      }
-      setState({ kind: "sent" });
+      const body = (await res.json().catch(() => ({}))) as { error?: string; reference?: string };
+      if (!res.ok) throw new Error(body.error ?? "Something went wrong.");
+      setState({ kind: "sent", reference: body.reference ?? "" });
       formRef.current?.reset();
       requestAnimationFrame(() => successRef.current?.focus());
     } catch (err) {
@@ -65,6 +68,7 @@ export function ContactForm() {
       <div ref={successRef} tabIndex={-1} role="status" className="form-status">
         <h2>Thank you</h2>
         <p>Your message has been sent. A member of the S95 team will be in touch shortly.</p>
+        {state.reference && <p>Your reference: {state.reference}</p>}
       </div>
     );
   }
@@ -151,6 +155,25 @@ export function ContactForm() {
       </div>
 
       <div className="field">
+        <label htmlFor="field-phone">
+          Phone <span className="opt">(optional)</span>
+        </label>
+        <input
+          id="field-phone"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          aria-invalid={errors.phone ? true : undefined}
+          aria-describedby={errors.phone ? "err-phone" : undefined}
+        />
+        {errors.phone && (
+          <p id="err-phone" className="field__error">
+            {errors.phone}
+          </p>
+        )}
+      </div>
+
+      <div className="field">
         <label htmlFor="field-message">
           Message <span aria-hidden="true">*</span>
         </label>
@@ -181,6 +204,7 @@ export function ContactForm() {
           {sending ? "Sending…" : "Send message"}
         </button>
       </div>
+      <p className="form-note">We also receive your approximate location (city and country) and how you found this website.</p>
       <p className="sr-only" role="status" aria-live="polite">
         {sending ? "Sending your message" : ""}
       </p>

@@ -5,6 +5,7 @@ import CanvasCursor from "@/components/CanvasCursor";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { SmoothScroll } from "@/components/SmoothScroll";
+import { VisitSource } from "@/components/VisitSource";
 import { orgJsonLd } from "@/lib/seo";
 import { SITE_URL, site } from "@/lib/site";
 import "./globals.css";
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <Footer />
+        <VisitSource />
       </body>
     </html>
   );

@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { site } from "@/lib/site";
+import { newReference, visitRows } from "@/lib/visitDetails";
 
 export const runtime = "nodejs";
 
+const TEL_RE = /^[+()\d\s-]{7,20}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Light in-memory throttle (per server instance). Use a shared store (e.g. Upstash) if you scale out.
@@ -58,10 +60,14 @@ export async function POST(req: Request) {
   const name = line(body.name, 120);
   const company = line(body.company, 160);
   const email = clean(body.email, 200);
+  const phone = line(body.phone, 40);
   const message = clean(body.message, 5000);
 
   if (!name || !EMAIL_RE.test(email) || !message) {
     return NextResponse.json({ error: "Please complete the required fields." }, { status: 422 });
+  }
+  if (phone && !TEL_RE.test(phone)) {
+    return NextResponse.json({ error: "Please enter a valid phone number, or leave it empty." }, { status: 422 });
   }
 
   // The Google Apps Script that saves to the enquiries Google Sheet and emails it.
@@ -74,6 +80,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Our online form isn’t available just yet. Please call or WhatsApp us on ${site.phone}.` }, { status: 503 });
   }
 
+  const reference = newReference("S95");
   const res = await fetch(webhook, {
     method: "POST",
     signal: AbortSignal.timeout(30_000),
@@ -87,7 +94,9 @@ export async function POST(req: Request) {
         ["Full name", name],
         ["Company", company],
         ["Email", email],
+        ["Telephone", phone],
         ["Message", message],
+        ...visitRows(req.headers, body.visit_source, reference),
       ],
       files: [],
     }),
@@ -99,5 +108,5 @@ export async function POST(req: Request) {
     console.error("[contact] not delivered:", result?.error ?? res?.status ?? "unreachable");
     return NextResponse.json({ error: `We couldn’t send your message. Please try again, or call us on ${site.phone}.` }, { status: 502 });
   }
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, reference });
 }
